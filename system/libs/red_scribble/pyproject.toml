@@ -1,0 +1,25 @@
+[project]
+name = "red-scribble"
+version = "0.1.0"
+description = "Injected browser plug-in for scribble/type/voice UI feedback, routed to a mind's agent"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "imbue-common",
+    "imbue-mngr",
+]
+
+[project.scripts]
+red-scribble = "red_scribble.cli:main"
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build]
+artifacts = [
+    "src/red_scribble/assets/**",
+]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/red_scribble"]

@@ -24,6 +24,7 @@ asyncio anywhere.
 import socket
 import threading
 from collections.abc import Iterator
+from pathlib import Path
 from typing import Any
 from typing import Final
 from urllib.parse import urlsplit
@@ -37,6 +38,7 @@ from flask import request
 from loguru import logger
 from simple_websocket import ConnectionClosed
 
+from imbue.mngr.primitives import AgentId
 from imbue.system_interface.app_context import get_state
 from imbue.system_interface.primitives import ServiceName
 from imbue.system_interface.proxy import generate_backend_loading_html
@@ -44,6 +46,9 @@ from imbue.system_interface.proxy import generate_bootstrap_html
 from imbue.system_interface.proxy import generate_service_worker_js
 from imbue.system_interface.proxy import rewrite_cookie_path
 from imbue.system_interface.proxy import rewrite_proxied_html
+from red_scribble import config as red_scribble_config
+from red_scribble import dispatch as red_scribble_dispatch
+from red_scribble import injection as red_scribble_injection
 
 _PROXY_TIMEOUT_SECONDS: Final[float] = 30.0
 
@@ -180,6 +185,52 @@ def _iter_backend_stream(backend_response: httpx.Response, service_name: str) ->
         backend_response.close()
 
 
+# ---- Red Scribble seam ----------------------------------------------------
+# When Red Scribble is enabled, its plug-in is injected into every proxied app's HTML (below, in
+# _build_proxy_response), and requests under the reserved ``__red_scribble/`` sub-path are handled
+# by the Red Scribble backend instead of being forwarded to the app. Both are no-ops when Red
+# Scribble is off. See libs/red_scribble.
+_RED_SCRIBBLE_ASSETS_DIR: Final[Path] = Path(red_scribble_dispatch.__file__).parent / "assets"
+
+
+# Red Scribble's host-boundary callables. Module-level (no closures/partials/adapter classes) --
+# each reads the live workspace state from the Flask app context when invoked, which is valid
+# because they only ever run synchronously inside a request handled by _handle_red_scribble.
+def _rs_list_agents() -> tuple[red_scribble_dispatch.AgentSummary, ...]:
+    return tuple(
+        red_scribble_dispatch.AgentSummary(id=agent.id, name=agent.name, state=agent.state)
+        for agent in get_state().agent_manager.get_agents()
+    )
+
+
+def _rs_deliver(agent_id: str, message: str) -> bool:
+    return get_state().agent_manager.send_message_to_agent(AgentId(agent_id), message)
+
+
+def _red_scribble_deps() -> red_scribble_dispatch.RedScribbleDeps:
+    """Build the Red Scribble host boundary (the only host-only actions: list agents, deliver)."""
+    return red_scribble_dispatch.RedScribbleDeps(
+        assets_dir=_RED_SCRIBBLE_ASSETS_DIR,
+        storage_dir=red_scribble_config.DEFAULT_STORAGE_DIR,
+        list_agents=_rs_list_agents,
+        deliver=_rs_deliver,
+    )
+
+
+def _handle_red_scribble(service_name: str, path: str) -> Response:
+    """Serve a ``/service/<app>/__red_scribble/...`` request from the Red Scribble backend.
+
+    ``service_name`` (the proxied app the request came from) is carried through as the feedback's
+    provenance. Handled here -- before the backend-up check -- so the plug-in, its config, and
+    feedback keep working even when the target app's own backend is down.
+    """
+    subpath = red_scribble_injection.strip_subpath(path)
+    result = red_scribble_dispatch.route(
+        request.method, subpath, request.get_data(), service_name, _red_scribble_deps()
+    )
+    return Response(result.body, status=result.status_code, mimetype=result.content_type)
+
+
 def _build_proxy_response(
     backend_response: httpx.Response,
     service_name: ServiceName,
@@ -205,6 +256,8 @@ def _build_proxy_response(
             html_content=html_text,
             service_name=service_name,
         )
+        if red_scribble_config.load_config().enabled:
+            rewritten_html = red_scribble_injection.inject_plugin(rewritten_html)
         content = rewritten_html.encode()
 
     response = Response(content, status=backend_response.status_code)
@@ -235,6 +288,9 @@ def _handle_service_http(service_name: str, path: str) -> Response:
 
     if path == "__sw.js":
         return _handle_service_sw_js(service_name)
+
+    if red_scribble_injection.is_red_scribble_path(path):
+        return _handle_red_scribble(service_name, path)
 
     is_navigation = request.headers.get("sec-fetch-mode") == "navigate"
 

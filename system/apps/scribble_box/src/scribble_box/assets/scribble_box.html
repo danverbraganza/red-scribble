@@ -1,0 +1,134 @@
+<!doctype html>
+<!--
+  REMINDER (Red Scribble demo surface): the Scribble Box exists to test Red
+  Scribble. Changes made to this file as the result of Red Scribble feedback
+  are for demo purposes only and are NEVER committed. Any such changes MUST be
+  reverted before any other commit is made. See the red-scribble-feedback skill.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Scribble Box</title>
+  <style>
+    body {
+      margin: 0;
+      background: #faf7f2;
+      color: #2b2b2b;
+      font-family: Georgia, "Times New Roman", serif;
+    }
+    .wrapper {
+      max-width: 640px;
+      margin: 0 auto;
+      padding: 3rem 1.5rem 4rem;
+    }
+    h1 {
+      color: #58111a; /* deep maroon */
+      font-size: 2.5rem;
+      letter-spacing: 0.02em;
+      margin: 0 0 1rem;
+    }
+    hr {
+      border: none;
+      border-top: 2px solid #58111a;
+      opacity: 0.35;
+      margin: 0 0 2rem;
+    }
+    .poem {
+      font-size: 1.125rem;
+      line-height: 1.7;
+      white-space: pre-wrap;
+    }
+    .poem .indent {
+      display: inline-block;
+      width: 2.5rem;
+    }
+    .sparkle {
+      position: fixed;
+      pointer-events: none;
+      z-index: 9999;
+      font-size: 10px;
+      color: #d4a017;
+      text-shadow: 0 0 6px rgba(255, 215, 0, 0.8);
+      animation: sparkle-fade 700ms ease-out forwards;
+    }
+    @keyframes sparkle-fade {
+      0%   { opacity: 1; transform: translate(0, 0) scale(1); }
+      100% { opacity: 0; transform: translate(var(--drift-x), var(--drift-y)) scale(0.3); }
+    }
+  </style>
+</head>
+<body>
+  <div class="wrapper">
+    <main>
+      <h1>Scribble Box</h1>
+      <hr>
+      <div class="poem">&rsquo;Twas brillig, and the slithy toves
+<span class="indent"></span>Did gyre and gimble in the wabe:
+All mimsy were the borogoves,
+<span class="indent"></span>And the mome raths outgrabe.
+
+&ldquo;Beware the Jabberwock, my son!
+<span class="indent"></span>The jaws that bite, the claws that catch!
+Beware the Jubjub bird, and shun
+<span class="indent"></span>The frumious Bandersnatch!&rdquo;
+
+He took his vorpal sword in hand;
+<span class="indent"></span>Long time the manxome foe he sought&mdash;
+So rested he by the Tumtum tree
+<span class="indent"></span>And stood awhile in thought.
+
+And, as in uffish thought he stood,
+<span class="indent"></span>The Jabberwock, with eyes of flame,
+Came whiffling through the tulgey wood,
+<span class="indent"></span>And burbled as it came!
+
+One, two! One, two! And through and through
+<span class="indent"></span>The vorpal blade went snicker-snack!
+He left it dead, and with its head
+<span class="indent"></span>He went galumphing back.
+
+&ldquo;And hast thou slain the Jabberwock?
+<span class="indent"></span>Come to my arms, my beamish boy!
+O frabjous day! Callooh! Callay!&rdquo;
+<span class="indent"></span>He chortled in his joy.
+
+&rsquo;Twas brillig, and the slithy toves
+<span class="indent"></span>Did gyre and gimble in the wabe:
+All mimsy were the borogoves,
+<span class="indent"></span>And the mome raths outgrabe.</div>
+    </main>
+  </div>
+  <script>
+    // REMINDER (Red Scribble demo surface): Red Scribble feedback changes to
+    // this page are demo-only and are NEVER committed; revert them before any
+    // other commit.
+    //
+    // Light sparkle effect: small gold sparks trail the mouse, drift a little,
+    // and fade out. Throttled so the page stays light.
+    (function () {
+      "use strict";
+      var lastSpawn = 0;
+      var SPAWN_INTERVAL_MS = 40;
+      document.addEventListener("mousemove", function (event) {
+        var now = performance.now();
+        if (now - lastSpawn < SPAWN_INTERVAL_MS) {
+          return;
+        }
+        lastSpawn = now;
+        var sparkle = document.createElement("span");
+        sparkle.className = "sparkle";
+        sparkle.textContent = "✦";
+        sparkle.style.left = event.clientX + (Math.random() * 12 - 6) + "px";
+        sparkle.style.top = event.clientY + (Math.random() * 12 - 6) + "px";
+        sparkle.style.setProperty("--drift-x", (Math.random() * 24 - 12) + "px");
+        sparkle.style.setProperty("--drift-y", (Math.random() * 16 + 6) + "px");
+        sparkle.addEventListener("animationend", function () {
+          sparkle.remove();
+        });
+        document.body.appendChild(sparkle);
+      });
+    })();
+  </script>
+</body>
+</html>

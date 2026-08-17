@@ -37,6 +37,8 @@ members = [
     "host-backup",
     "mngr-cli-contract",
     "oom-priority",
+    "red-scribble",
+    "scribble-box",
     "system-interface",
     "tk-command-parsing",
 ]
@@ -1008,6 +1010,7 @@ dependencies = [
     { name = "imbue-common" },
     { name = "litellm" },
     { name = "playwright" },
+    { name = "scribble-box" },
     { name = "tk-command-parsing" },
     { name = "tomlkit" },
 ]
@@ -1040,6 +1043,7 @@ requires-dist = [
     { name = "imbue-common", editable = "system/vendor/mngr/libs/imbue_common" },
     { name = "litellm", specifier = ">=1.88.1" },
     { name = "playwright", specifier = "==1.58.0" },
+    { name = "scribble-box", editable = "system/apps/scribble_box" },
     { name = "tk-command-parsing", editable = "system/libs/tk_command_parsing" },
     { name = "tomlkit", specifier = ">=0.12" },
 ]
@@ -6195,6 +6199,21 @@ wheels = [
 ]
 
 [[package]]
+name = "red-scribble"
+version = "0.1.0"
+source = { editable = "system/libs/red_scribble" }
+dependencies = [
+    { name = "imbue-common" },
+    { name = "imbue-mngr" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "imbue-common", editable = "system/vendor/mngr/libs/imbue_common" },
+    { name = "imbue-mngr", editable = "system/vendor/mngr/libs/mngr" },
+]
+
+[[package]]
 name = "referencing"
 version = "0.37.0"
 source = { registry = "https://pypi.org/simple" }
@@ -6527,6 +6546,23 @@ wheels = [
 ]
 
 [[package]]
+name = "scribble-box"
+version = "0.1.0"
+source = { editable = "system/apps/scribble_box" }
+dependencies = [
+    { name = "flask" },
+    { name = "flask-sock" },
+    { name = "werkzeug" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "flask", specifier = ">=3.0" },
+    { name = "flask-sock", specifier = ">=0.7" },
+    { name = "werkzeug", specifier = ">=3.0" },
+]
+
+[[package]]
 name = "sentry-sdk"
 version = "2.66.1"
 source = { registry = "https://pypi.org/simple" }
@@ -6687,6 +6723,7 @@ dependencies = [
     { name = "pluggy" },
     { name = "pydantic-settings" },
     { name = "pyte" },
+    { name = "red-scribble" },
     { name = "simple-websocket" },
     { name = "tk-command-parsing" },
     { name = "watchdog" },
@@ -6722,6 +6759,7 @@ requires-dist = [
     { name = "pluggy", specifier = ">=1.5" },
     { name = "pydantic-settings", specifier = ">=2.13.1" },
     { name = "pyte", specifier = ">=0.8" },
+    { name = "red-scribble", editable = "system/libs/red_scribble" },
     { name = "simple-websocket", specifier = ">=1.0" },
     { name = "tk-command-parsing", editable = "system/libs/tk_command_parsing" },
     { name = "watchdog", specifier = ">=4.0" },

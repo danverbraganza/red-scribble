@@ -18,6 +18,7 @@
 
 import type { ToolCall } from "../models/Response";
 import { BROWSER_FLEET_TAG, KIND_SPEC, Rail, UserMessageKind } from "./message-kinds";
+import { parseRedScribbleFeedback } from "./red-scribble";
 
 /** The result of classifying a user_message. */
 export interface UserMessageClass {
@@ -93,6 +94,18 @@ function matchBrowserFleet(content: string): UserMessageClass | null {
   return m ? { kind: UserMessageKind.SystemChip, label: "Browser fleet", body: m[1].trim() } : null;
 }
 
+/** A Red Scribble feedback message: one `<red-scribble-feedback>` document
+ *  routing in-app UI feedback to this chat (see red-scribble.ts). Matches only
+ *  when the whole message parses into a well-formed batch -- a truncated or
+ *  otherwise malformed document parses to null here and falls through to the
+ *  normal user-prompt rendering. The body stays the raw document; the card
+ *  renderer re-parses it (red-scribble.ts is the single parse authority). */
+function matchRedScribbleFeedback(content: string): UserMessageClass | null {
+  return parseRedScribbleFeedback(content) !== null
+    ? { kind: UserMessageKind.RedScribbleFeedback, label: null, body: content }
+    : null;
+}
+
 // The composer's model picker and fast-mode toggle drive Claude Code by sending
 // it `/model ...` and `/fast ...` slash commands (see MessageInput.ts +
 // ModelSettings.ts). Claude Code records each as a normalized command line
@@ -132,6 +145,7 @@ const CLAUDE_USER_MESSAGE_DETECTORS: Array<(content: string) => UserMessageClass
   matchStopHook,
   matchTaskNotification,
   matchBrowserFleet,
+  matchRedScribbleFeedback,
   matchModelFastCommand,
   matchModelFastCommandOutput,
 ];

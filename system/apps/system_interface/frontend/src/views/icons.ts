@@ -46,6 +46,11 @@ const STROKE_PATHS = {
   zap: '<path d="M13 2L3 14h9l-1 8 10-12h-9l1-8z"/>',
   "external-link":
     '<path d="M14 4h6v6"/><path d="M20 4l-9 9"/><path d="M19 13v6a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h6"/>',
+  // The three Red Scribble scribble-kind glyphs shown on a batch card's tiles: a
+  // freehand squiggle (stroke), a microphone (voice), and stacked lines (text).
+  "scribble-stroke": '<path d="M3 17 C 8 7, 12 21, 21 6"/>',
+  "scribble-voice": '<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11 a7 7 0 0 0 14 0 M12 18 v3"/>',
+  "scribble-text": '<path d="M4 6 h16 M4 12 h16 M4 18 h9"/>',
 } as const;
 
 export type IconName = keyof typeof STROKE_PATHS;

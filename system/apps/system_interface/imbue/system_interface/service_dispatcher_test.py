@@ -233,6 +233,25 @@ def test_forwarded_sse_is_streamed(workspace_client: FlaskClient) -> None:
     assert "chunk-2" in body
 
 
+def test_red_scribble_plugin_js_is_served(workspace_client: FlaskClient) -> None:
+    """The reserved __red_scribble/ sub-path serves the plug-in from the Red Scribble backend,
+    intercepted before the app backend (works for any app, even one that is down)."""
+    response = workspace_client.get("/service/web/__red_scribble/plugin.js")
+    assert response.status_code == 200
+    assert response.headers["content-type"].startswith("application/javascript")
+    assert "RED_SCRIBBLE" in response.text
+
+
+def test_red_scribble_config_endpoint_reports_off_by_default(workspace_client: FlaskClient) -> None:
+    """The plug-in's config endpoint reports Red Scribble off by default and lists agents."""
+    response = workspace_client.get("/service/web/__red_scribble/config")
+    assert response.status_code == 200
+    payload = response.get_json()
+    assert payload["enabled"] is False
+    assert payload["mode"] in ("batch", "continuous")
+    assert isinstance(payload["agents"], list)
+
+
 @pytest.mark.timeout(15)
 def test_websocket_echo_forwards_bidirectionally(workspace_served: ServedApp) -> None:
     """The WS dispatcher byte-forwards messages between client and backend service."""

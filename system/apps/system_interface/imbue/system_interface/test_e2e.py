@@ -21,6 +21,10 @@ from typing import Generator
 from unittest.mock import patch
 
 import pytest
+from red_scribble.config import RedScribbleConfig
+from red_scribble.dispatch import PacketId
+from red_scribble.dispatch import SavedScribble
+from red_scribble.dispatch import build_feedback_message
 
 from imbue.mngr.utils.polling import wait_for
 from imbue.system_interface.agent_discovery import AgentInfo
@@ -493,6 +497,123 @@ def test_tool_calls_render_as_collapsible(tmp_path: Path, page: Page) -> None:
         page.locator(".tool-call-header").first.click()
         expect(tool_details).to_be_visible()
         expect(tool_details).to_contain_text("file contents here")
+
+
+def _red_scribble_document() -> str:
+    """A genuine ``<red-scribble-feedback>`` document, built by the real library
+    (``build_feedback_message``) so the e2e fixture tracks the live contract the
+    chat view's detector parses -- a stroke, a voice note, and a typed note under
+    one batch envelope with a shared screenshot."""
+    config = RedScribbleConfig(target_agent_id="agent-test-123", mode="batch")
+    saved = [
+        SavedScribble(
+            packet={
+                "kind": "stroke",
+                "point": {"x": 534.19, "y": 86.38},
+                "anchor": "html > body > main",
+                "strokes": [[[1, 2]]],
+                "page_url": "https://example/app",
+            },
+            packet_id=PacketId.generate(),
+            raw_path=Path("/abs/1.json"),
+        ),
+        SavedScribble(
+            packet={
+                "kind": "voice",
+                "point": {"x": 590.61, "y": 116.48},
+                "anchor": "main > div",
+                "transcript": "I want an earthquake",
+                "page_url": "https://example/app",
+            },
+            packet_id=PacketId.generate(),
+            raw_path=Path("/abs/2.json"),
+        ),
+        SavedScribble(
+            packet={
+                "kind": "text",
+                "point": {"x": 618.27, "y": 159.35},
+                "anchor": "main > div",
+                "text": "earthquake button",
+                "page_url": "https://example/app",
+            },
+            packet_id=PacketId.generate(),
+            raw_path=Path("/abs/3.json"),
+        ),
+    ]
+    return build_feedback_message(saved, config, "scribble-box", Path("/abs/shot.png"))
+
+
+def _red_scribble_session_events() -> list[dict[str, Any]]:
+    """A transcript with a genuine Red Scribble feedback message followed by a
+    truncated (malformed) one, so a single scene exercises both the batch-card
+    rendering and the fall-back-to-plain-bubble path."""
+    document = _red_scribble_document()
+    truncated = document[: len(document) - 40]
+    return [
+        {
+            "type": "user",
+            "uuid": "uuid-rs-1",
+            "timestamp": "2026-01-01T00:00:00Z",
+            "message": {"role": "user", "content": document},
+        },
+        {
+            "type": "user",
+            "uuid": "uuid-rs-2",
+            "timestamp": "2026-01-01T00:00:01Z",
+            "message": {"role": "user", "content": truncated},
+        },
+    ]
+
+
+@pytest.mark.timeout(45, func_only=False)
+def test_red_scribble_feedback_renders_as_batch_card(tmp_path: Path, page: Page) -> None:
+    """A Red Scribble feedback message renders as a batch card of scribble tiles;
+    hovering a tile reveals its floating detail card; a truncated document falls
+    back to a plain user bubble instead of a broken card."""
+    with _running_e2e_server(tmp_path, _PORT + 6, session_events=_red_scribble_session_events()) as (base_url, _, _):
+        page.goto(base_url)
+
+        # Exactly one batch card renders: the good document, not the truncated one.
+        card = page.locator(".rs-batch")
+        expect(card).to_have_count(1, timeout=15000)
+
+        # Header: brand, batch mode badge, and the "N scribbles · app" summary.
+        expect(card.locator(".rs-batch-title")).to_have_text("Red Scribble")
+        expect(card.locator(".rs-batch-badge")).to_have_text("batch")
+        expect(card.locator(".rs-batch-app")).to_contain_text("3 scribbles")
+        expect(card.locator(".rs-batch-app")).to_contain_text("scribble-box")
+
+        # The screenshot affordance carries the path in its title.
+        shot = card.locator(".rs-batch-shot")
+        expect(shot).to_have_count(1)
+        expect(shot).to_have_attribute("title", "/abs/shot.png")
+
+        # One tile per scribble, with the expected labels (stroke count + notes).
+        tiles = card.locator(".rs-tile")
+        expect(tiles).to_have_count(3)
+        expect(tiles.nth(0)).to_contain_text("1 stroke")
+        expect(tiles.nth(1)).to_contain_text("I want an earthquake")
+        expect(tiles.nth(2)).to_contain_text("earthquake button")
+
+        # No detail card is showing until a tile is hovered; then the floating
+        # detail card appears on the body and lists the scribble's fields (the
+        # decoded anchor, the raw path).
+        expect(page.locator(".rs-tip")).to_have_count(0)
+        tiles.nth(0).hover()
+        tip = page.locator(".rs-tip")
+        expect(tip).to_have_count(1)
+        expect(tip).to_be_visible()
+        expect(tip).to_contain_text("html > body > main")
+        expect(tip).to_contain_text("/abs/1.json")
+
+        # Moving off the tile removes the floating card again.
+        page.locator(".rs-batch-title").hover()
+        expect(page.locator(".rs-tip")).to_have_count(0)
+
+        # The truncated document did NOT become a card; it renders as a plain
+        # user bubble carrying its raw text.
+        bubble = page.locator(".message-user-bubble", has_text="red-scribble-feedback")
+        expect(bubble.first).to_be_visible()
 
 
 @pytest.mark.timeout(30, func_only=False)
