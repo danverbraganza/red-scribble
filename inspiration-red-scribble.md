@@ -2,7 +2,7 @@
 title: Red Scribble
 description: Scribble, type, or speak UI feedback directly on any app in your workspace; it routes to your chat agent as one batched, rendered card per send.
 thumbnail: inspiration-red-scribble.svg
-version: v1
+version: v2
 format: v1
 ---
 
@@ -100,7 +100,7 @@ up at the agent's next turn boundary).
 
 ## Recipe
 
-This inspiration is version `v1` (front-matter `version:`).
+This inspiration is version `v2` (front-matter `version:`).
 It is not a fork of the workspace it came from -- it is DERIVED from it by the
 recipe below: include these paths, leave these out, apply these
 published-version rules. An update re-runs the recipe against the current
@@ -110,7 +110,7 @@ block is the durable home of that recipe -- a later update reads it back from
 here.
 
 ```yaml
-version: v1
+version: v2
 include:
   - system/libs/red_scribble
   - system/apps/system_interface
@@ -223,6 +223,8 @@ appends one entry per version (newest last); earlier entries are never rewritten
 This is distinct from "Adaptation history" below, which is the ADOPTERS' log.
 
 ### v1 (2026-08-17) -- first publish of the Red Scribble feedback pipeline
+
+### v2 (2026-08-17) -- README: hero thumbnail, a "works with Minds applications" framing, and a prominent Imbue Minds link
 
 ## Adaptation history
 
